@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LCG Full-Period Explorer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+  --color-surface-offset:#edeae5;--color-border:#d4d1ca;--color-divider:#dcd9d5;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;
+  --color-success:#437a22;--color-error:#a12c7b;--color-warning:#964219;
+  --font-display:'Source Serif 4',Georgia,serif;
+  --font-body:'DM Sans','Helvetica Neue',sans-serif;
+  --text-xs:clamp(0.75rem,0.7rem + 0.25vw,0.875rem);
+  --text-sm:clamp(0.875rem,0.8rem + 0.35vw,1rem);
+  --text-base:clamp(1rem,0.95rem + 0.25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + 0.75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-12:3rem;--space-16:4rem;
+  --radius-sm:0.375rem;--radius-md:0.5rem;--radius-lg:0.75rem;--radius-xl:1rem;
+  --radius-full:9999px;
+  --shadow-sm:0 1px 2px rgba(40,37,29,0.06);
+  --shadow-md:0 4px 12px rgba(40,37,29,0.08);
+  --transition:180ms cubic-bezier(0.16,1,0.3,1);
+}
+[data-theme="dark"]{
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+  --color-surface-offset:#22211f;--color-border:#393836;--color-divider:#262523;
+  --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+  --color-primary:#4f98a3;--color-primary-hover:#227f8b;
+  --color-success:#6daa45;--color-error:#d163a7;--color-warning:#fdab43;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth;}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-base);
+  color:var(--color-text);background:var(--color-bg);
+  transition:background var(--transition),color var(--transition);}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;}
+p,li{max-width:72ch;}
+.page{max-width:960px;margin-inline:auto;padding:2rem 1rem;}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;}
+.site-title{font-size:var(--text-xl);color:var(--color-primary);}
+.site-subtitle{font-size:var(--text-sm);color:var(--color-text-muted);margin-top:0.25rem;}
+.theme-toggle{background:none;border:1px solid var(--color-border);border-radius:var(--radius-full);
+  padding:0.5rem;display:flex;align-items:center;justify-content:center;
+  color:var(--color-text-muted);cursor:pointer;width:36px;height:36px;}
+.theme-toggle:hover{background:var(--color-surface-offset);}
+
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem;}
+@media(max-width:640px){.card-grid{grid-template-columns:1fr;}}
+.card{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-xl);padding:1.25rem;box-shadow:var(--shadow-sm);}
+.card-header{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;}
+.badge{font-size:var(--text-xs);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;
+  padding:0.25rem 0.5rem;border-radius:var(--radius-full);}
+.badge-good{background:rgba(67,122,34,0.15);color:var(--color-success);}
+.badge-bad{background:rgba(161,44,123,0.15);color:var(--color-error);}
+.card h3{font-size:var(--text-base);font-family:var(--font-body);font-weight:700;}
+.card p{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:0.5rem;line-height:1.6;}
+.formula{font-family:monospace;background:var(--color-surface-offset);
+  border-radius:var(--radius-sm);padding:0.2rem 0.5rem;
+  font-size:var(--text-sm);display:inline-block;margin-bottom:0.75rem;}
+.conditions{list-style:none;}
+.conditions li{display:flex;align-items:flex-start;gap:0.5rem;
+  font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:0.25rem;}
+.cond-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.dot-ok{background:var(--color-success);}
+.dot-fail{background:var(--color-error);}
+.seq-row{display:flex;flex-wrap:wrap;gap:0.25rem;margin-top:0.75rem;}
+.seq-num{width:28px;height:28px;border-radius:var(--radius-sm);display:flex;align-items:center;
+  justify-content:center;font-size:0.75rem;font-weight:600;}
+.seq-seen{background:rgba(67,122,34,0.2);color:var(--color-success);}
+.seq-repeat{background:rgba(161,44,123,0.2);color:var(--color-error);outline:2px solid var(--color-error);}
+.seq-unseen{background:var(--color-surface-offset);color:var(--color-text-faint);}
+.period-label{font-size:var(--text-sm);font-weight:600;margin-top:0.5rem;}
+.period-full{color:var(--color-success);}
+.period-short{color:var(--color-error);}
+
+.canvas-section{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-xl);padding:1.5rem;box-shadow:var(--shadow-sm);margin-bottom:2rem;}
+.canvas-section h2{font-size:var(--text-lg);margin-bottom:0.25rem;}
+.desc{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:1.25rem;}
+.controls{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin-bottom:1.25rem;}
+.ctrl-group{display:flex;flex-direction:column;gap:0.25rem;}
+.ctrl-group label{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--color-text-muted);}
+.ctrl-row{display:flex;align-items:center;gap:0.5rem;}
+input[type=range]{accent-color:var(--color-primary);width:100px;}
+.val-badge{min-width:30px;text-align:center;font-size:var(--text-sm);font-weight:700;
+  color:var(--color-primary);background:rgba(1,105,111,0.1);
+  border-radius:var(--radius-sm);padding:0.2rem 0.4rem;}
+.btn{font-family:var(--font-body);font-size:var(--text-sm);font-weight:600;
+  padding:0.5rem 1.25rem;border-radius:var(--radius-full);
+  border:none;cursor:pointer;transition:background var(--transition);}
+.btn-primary{background:var(--color-primary);color:#fff;}
+.btn-primary:hover{background:var(--color-primary-hover);}
+.btn-ghost{background:transparent;border:1px solid var(--color-border);color:var(--color-text);}
+.btn-ghost:hover{background:var(--color-surface-offset);}
+#p5-canvas-container{display:flex;justify-content:center;margin-top:1rem;}
+.status-bar{margin-top:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;}
+.status-chip{font-size:var(--text-sm);font-weight:500;padding:0.2rem 0.75rem;
+  border-radius:var(--radius-full);background:var(--color-surface-offset);}
+
+.conditions-section{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--radius-xl);padding:1.5rem;box-shadow:var(--shadow-sm);}
+.conditions-section h2{font-size:var(--text-lg);margin-bottom:0.5rem;}
+.conditions-section p{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:1rem;max-width:65ch;}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm);}
+th{text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.07em;
+  color:var(--color-text-muted);padding:0.5rem 0.75rem;border-bottom:2px solid var(--color-divider);}
+td{padding:0.5rem 0.75rem;border-bottom:1px solid var(--color-divider);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+td:first-child{font-weight:600;}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <div class="site-title">LCG Full-Period Explorer</div>
+      <div class="site-subtitle">Clock arithmetic &amp; the Hull–Dobell theorem</div>
+    </div>
+    <button class="theme-toggle" data-theme-toggle aria-label="Toggle dark mode">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-header"><span class="badge badge-good">Full Period ✓</span></div>
+      <h3>n = 8, m = 5, a = 3, r₀ = 0</h3>
+      <div class="formula">r(s+1) = 5·r(s) + 3 mod 8</div>
+      <ul class="conditions">
+        <li><span class="cond-dot dot-ok"></span>gcd(3, 8) = 1 ✓ — a and n coprime</li>
+        <li><span class="cond-dot dot-ok"></span>Prime factors of 8: just 2. Does 2 | (m−1=4)? Yes ✓</li>
+        <li><span class="cond-dot dot-ok"></span>4 | 8, so need 4 | (m−1=4)? Yes ✓</li>
+      </ul>
+      <div class="seq-row" id="seq-good"></div>
+      <div class="period-label period-full" id="period-good"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="badge badge-bad">Short Period ✗</span></div>
+      <h3>n = 8, m = 2, a = 1, r₀ = 0</h3>
+      <div class="formula">r(s+1) = 2·r(s) + 1 mod 8</div>
+      <ul class="conditions">
+        <li><span class="cond-dot dot-ok"></span>gcd(1, 8) = 1 ✓ — a and n coprime</li>
+        <li><span class="cond-dot dot-fail"></span>Does 2 | (m−1=1)? No ✗ — condition fails</li>
+        <li><span class="cond-dot dot-fail"></span>4 | 8, so need 4 | (m−1=1)? No ✗</li>
+      </ul>
+      <div class="seq-row" id="seq-bad"></div>
+      <div class="period-label period-short" id="period-bad"></div>
+    </div>
+  </div>
+
+  <div class="canvas-section">
+    <h2>Interactive Clock-Circle Visualiser</h2>
+    <p class="desc">
+      Numbers 0 through n−1 sit around a clock face. Each arrow is one step of the recurrence.
+      A full-period generator visits every node before returning home.
+      Adjust the sliders and press <strong>Animate</strong> to watch the sequence unfold.
+    </p>
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Modulus n</label>
+        <div class="ctrl-row">
+          <input type="range" id="sl-n" min="4" max="20" step="1" value="12">
+          <span class="val-badge" id="vn">12</span>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Multiplier m</label>
+        <div class="ctrl-row">
+          <input type="range" id="sl-m" min="1" max="19" step="1" value="5">
+          <span class="val-badge" id="vm">5</span>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Increment a</label>
+        <div class="ctrl-row">
+          <input type="range" id="sl-a" min="0" max="19" step="1" value="3">
+          <span class="val-badge" id="va">3</span>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Seed r₀</label>
+        <div class="ctrl-row">
+          <input type="range" id="sl-r0" min="0" max="19" step="1" value="0">
+          <span class="val-badge" id="vr0">0</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-animate">&#9654; Animate</button>
+      <button class="btn btn-ghost" id="btn-reset">Reset</button>
+    </div>
+    <div id="p5-canvas-container"></div>
+    <div class="status-bar">
+      <span class="status-chip">Step: <span id="status-step">0</span></span>
+      <span class="status-chip">Current value: <span id="status-cur">—</span></span>
+      <span class="status-chip" id="status-period">Period: —</span>
+      <span class="status-chip">Hull–Dobell: <span id="status-hd">—</span></span>
+    </div>
+  </div>
+
+  <div class="conditions-section">
+    <h2>The Hull–Dobell Conditions (1962)</h2>
+    <p>For r(s+1) = m·r(s) + a mod n to have full period n, ALL three conditions must hold.</p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Condition</th><th>Plain-English meaning</th><th>Why it matters</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>gcd(a, n) = 1</td><td>a and n share no common factor</td><td>The increment can reach every residue class</td></tr>
+        <tr><td>2</td><td>p | (m−1) for every prime p | n</td><td>Each prime factor of n also divides m−1</td><td>m rotates through all residues mod each prime factor</td></tr>
+        <tr><td>3</td><td>If 4 | n then 4 | (m−1)</td><td>When 4 divides n, it must also divide m−1</td><td>Extra constraint when the prime 2 appears twice in n</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function gcd(a,b){return b===0?a:gcd(b,a%b);}
+function primeFactors(n){const f=new Set();let d=2;while(d*d<=n){if(n%d===0){f.add(d);while(n%d===0)n=n/d;}d++;}if(n>1)f.add(n);return f;}
+function hullDobell(n,m,a){
+  const c1=gcd(a,n)===1;
+  const primes=primeFactors(n);
+  const c2=[...primes].every(p=>(m-1)%p===0);
+  const c3=(n%4!==0)||((m-1)%4===0);
+  return{c1,c2,c3,full:c1&&c2&&c3};
+}
+function buildSeq(n,m,a,r0){
+  const s=[r0];let r=r0;
+  for(let i=0;i<n*3;i++){r=(m*r+a)%n;s.push(r);if(r===r0&&i>0)break;}
+  return s;
+}
+function renderStaticSeq(cid,pid,n,m,a,r0,full){
+  const seq=buildSeq(n,m,a,r0);
+  const el=document.getElementById(cid);
+  const seen=new Set();
+  seq.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='seq-num';d.textContent=v;
+    if(i===seq.length-1&&seen.has(v))d.classList.add('seq-repeat');
+    else{d.classList.add(seen.has(v)?'seq-repeat':'seq-seen');seen.add(v);}
+    el.appendChild(d);
+  });
+  for(let v=0;v<n;v++){if(!seen.has(v)){const d=document.createElement('div');d.className='seq-num seq-unseen';d.textContent=v;el.appendChild(d);}}
+  const pd=seq.length-1;
+  document.getElementById(pid).textContent=full?`Period = ${n} — visits all ${n} values before repeating!`:`Period = ${pd} — only ${pd} of ${n} values visited before repeat`;
+}
+renderStaticSeq('seq-good','period-good',8,5,3,0,true);
+renderStaticSeq('seq-bad','period-bad',8,2,1,0,false);
+
+// Theme toggle
+(function(){
+  const t=document.querySelector('[data-theme-toggle]'),r=document.documentElement;
+  let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  r.setAttribute('data-theme',d);
+  t&&t.addEventListener('click',()=>{
+    d=d==='dark'?'light':'dark';r.setAttribute('data-theme',d);
+    t.innerHTML=d==='dark'
+      ?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+      :'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  });
+})();
+
+// Slider wiring
+window.N=12;window.M=5;window.A=3;window.R0=0;
+[['sl-n','vn','N'],['sl-m','vm','M'],['sl-a','va','A'],['sl-r0','vr0','R0']].forEach(([sid,vid,vname])=>{
+  const sl=document.getElementById(sid);
+  sl.addEventListener('input',()=>{
+    document.getElementById(vid).textContent=sl.value;
+    window[vname]=parseInt(sl.value);
+    resetAnim();
+  });
+});
+document.getElementById('sl-n').addEventListener('input',()=>{
+  const n=parseInt(document.getElementById('sl-n').value);
+  ['sl-m','sl-a','sl-r0'].forEach(id=>{document.getElementById(id).max=n-1;});
+});
+
+let step=0,seq=[],animTimer=null;
+function resetAnim(){
+  clearInterval(animTimer);step=0;
+  seq=buildSeq(window.N,window.M,window.A,window.R0);
+  updateStatus();
+}
+function updateStatus(){
+  const hd=hullDobell(window.N,window.M,window.A);
+  document.getElementById('status-step').textContent=step;
+  document.getElementById('status-cur').textContent=seq[step];
+  const pd=seq.length-1;
+  const pEl=document.getElementById('status-period');
+  if(step===0){pEl.textContent='Period: —';pEl.style.background='';pEl.style.color='';}
+  else if(step>=pd){
+    pEl.textContent='Period: '+pd+(hd.full?' (full period!)':(` (${pd} of ${window.N})`));
+    pEl.style.background=hd.full?'rgba(67,122,34,0.15)':'rgba(161,44,123,0.15)';
+    pEl.style.color=hd.full?'var(--color-success)':'var(--color-error)';
+  } else {pEl.textContent='Period: ...';pEl.style.background='';pEl.style.color='';}
+  const hdEl=document.getElementById('status-hd');
+  const marks=[hd.c1?'✓':'✗',hd.c2?'✓':'✗',hd.c3?'✓':'✗'];
+  hdEl.textContent=`${marks[0]}gcd  ${marks[1]}primes  ${marks[2]}4|n`;
+  hdEl.style.color=hd.full?'var(--color-success)':'var(--color-error)';
+}
+resetAnim();
+
+document.getElementById('btn-animate').addEventListener('click',()=>{
+  resetAnim();
+  animTimer=setInterval(()=>{
+    if(step<seq.length-1){step++;updateStatus();}
+    else{clearInterval(animTimer);}
+  },520);
+});
+document.getElementById('btn-reset').addEventListener('click',resetAnim);
+
+// p5 sketch
+new p5(function(p){
+  const SZ=380,CX=190,CY=190,R=148;
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+  p.setup=function(){
+    p.createCanvas(SZ,SZ).parent('p5-canvas-container');
+    p.textFont('DM Sans, sans-serif');
+  };
+
+  p.draw=function(){
+    p.background(css('--color-surface')||'#f9f8f5');
+    const n=window.N;
+    // ring
+    p.noFill();p.stroke(css('--color-border')||'#d4d1ca');p.strokeWeight(1.5);
+    p.circle(CX,CY,R*2);
+
+    function nodePos(i){
+      const angle=p.map(i,0,n,-p.HALF_PI,p.TWO_PI-p.HALF_PI);
+      return{x:CX+R*p.cos(angle),y:CY+R*p.sin(angle)};
+    }
+
+    // Draw curved arrows for visited edges
+    for(let i=0;i<Math.min(step,seq.length-1);i++){
+      const {x:x1,y:y1}=nodePos(seq[i]);
+      const {x:x2,y:y2}=nodePos(seq[i+1]);
+      const isLast=(i===step-1);
+      const isReturn=(seq[i+1]===seq[0]&&i>0);
+      const col=isReturn?css('--color-error'):(isLast?css('--color-primary'):css('--color-success'));
+      p.stroke(col);p.strokeWeight(isLast?2.5:1.5);p.noFill();
+      // arc through near-center
+      const cx2=(x1+x2)/2*0.68+CX*0.32;
+      const cy2=(y1+y2)/2*0.68+CY*0.32;
+      p.beginShape();p.vertex(x1,y1);p.quadraticVertex(cx2,cy2,x2,y2);p.endShape();
+      // arrowhead on last
+      if(isLast){
+        const dx=x2-cx2,dy=y2-cy2,len=Math.sqrt(dx*dx+dy*dy);
+        const ux=dx/len,uy=dy/len,sz=7;
+        p.fill(col);p.noStroke();
+        p.triangle(x2,y2,x2-ux*sz-uy*sz*0.5,y2-uy*sz+ux*sz*0.5,x2-ux*sz+uy*sz*0.5,y2-uy*sz-ux*sz*0.5);
+      }
+    }
+
+    // Nodes
+    for(let i=0;i<n;i++){
+      const {x,y}=nodePos(i);
+      const visited=seq.slice(0,step+1);
+      const isStart=i===seq[0];
+      const isCur=step>0&&seq[step]===i;
+      const isReturn=step>0&&seq[step]===seq[0]&&isCur;
+      const isVis=visited.includes(i);
+      p.strokeWeight(1.5);
+      let fill,stroke;
+      if(isReturn){fill=css('--color-error');stroke=css('--color-error');}
+      else if(isCur){fill=css('--color-primary');stroke=css('--color-primary');}
+      else if(isStart&&step>0){fill=css('--color-success');stroke=css('--color-success');}
+      else if(isVis){fill=css('--color-success');stroke=css('--color-success');}
+      else{fill=css('--color-surface-offset')||'#edeae5';stroke=css('--color-border')||'#d4d1ca';}
+      p.fill(fill);p.stroke(stroke);p.circle(x,y,24);
+      p.noStroke();
+      p.fill((isVis||isCur)?'#fff':css('--color-text-muted')||'#7a7974');
+      p.textAlign(p.CENTER,p.CENTER);p.textSize(11);p.textStyle(p.BOLD);
+      p.text(i,x,y);p.textStyle(p.NORMAL);
+    }
+
+    // Center formula
+    p.noStroke();p.fill(css('--color-text-muted')||'#7a7974');
+    p.textAlign(p.CENTER,p.CENTER);p.textSize(10);
+    p.text('r(s+1) = '+window.M+'\u00B7r(s) + '+window.A+' mod '+n,CX,CY);
+  };
+});
+</script>
+</body>
+</html>
